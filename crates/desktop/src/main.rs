@@ -2,6 +2,8 @@
 mod highlight;
 mod session;
 mod view;
+#[cfg(windows)]
+mod windows;
 
 use eframe::egui::{self, *};
 use kalk_engine::Engine;
@@ -13,6 +15,8 @@ use std::{
 };
 
 fn main() -> eframe::Result {
+    #[cfg(windows)]
+    windows::set_identity();
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_inner_size([960., 680.])
@@ -20,7 +24,15 @@ fn main() -> eframe::Result {
             .with_icon(icon()),
         ..Default::default()
     };
-    let result = eframe::run_native("Kalk", options, Box::new(|_| Ok(Box::new(Kalk::new()))));
+    let result = eframe::run_native(
+        "Kalk",
+        options,
+        Box::new(|_ctx| {
+            #[cfg(windows)]
+            windows::set_taskbar_icon(_ctx);
+            Ok(Box::new(Kalk::new()))
+        }),
+    );
     #[cfg(windows)]
     if let Err(error) = &result
         && let Some(log) = std::env::var_os("KALK_STARTUP_LOG")

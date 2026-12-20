@@ -40,6 +40,14 @@ jobs:
             if (Test-Path $env:KALK_STARTUP_LOG) { Get-Content $env:KALK_STARTUP_LOG }
             throw "Kalk exited during startup with code $($app.ExitCode)"
           }
+          Add-Type -Namespace Kalk -Name Icons -MemberDefinition @'
+          [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="SendMessageW")]
+          public static extern System.IntPtr SendMessage(System.IntPtr hwnd, uint msg, System.IntPtr kind, System.IntPtr data);
+          '@
+          $app.Refresh()
+          if (!$app.MainWindowHandle -or [Kalk.Icons]::SendMessage($app.MainWindowHandle, 0x7f, 1, 0) -eq [IntPtr]::Zero) {
+            throw "Missing taskbar icon (WM_GETICON / ICON_BIG)"
+          }
           $app.Kill()
       - uses: actions/upload-artifact@v7
         with:

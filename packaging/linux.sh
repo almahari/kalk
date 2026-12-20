@@ -4,7 +4,7 @@ mkdir -p dist pkg/{DEBIAN,usr/bin,usr/share/applications}
 install -m755 target/release/kalk pkg/usr/bin/kalk
 cat > pkg/DEBIAN/control <<CONTROL
 Package: kalk-notebook
-Version: 0.1.0
+Version: 0.1.1
 Architecture: amd64
 Maintainer: almahari <almahari@users.noreply.github.com>
 Depends: libc6 (>= 2.35), libgcc-s1, libgl1, libxkbcommon0, libx11-6, libxcursor1, libxi6, libxrandr2, libxkbcommon-x11-0
