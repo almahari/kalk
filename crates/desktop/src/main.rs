@@ -20,7 +20,14 @@ fn main() -> eframe::Result {
             .with_icon(icon()),
         ..Default::default()
     };
-    eframe::run_native("Kalk", options, Box::new(|_| Ok(Box::new(Kalk::new()))))
+    let result = eframe::run_native("Kalk", options, Box::new(|_| Ok(Box::new(Kalk::new()))));
+    #[cfg(windows)]
+    if let Err(error) = &result
+        && let Some(log) = std::env::var_os("KALK_STARTUP_LOG")
+    {
+        let _ = std::fs::write(log, format!("{error:?}"));
+    }
+    result
 }
 
 fn icon() -> IconData {

@@ -10,7 +10,7 @@ jobs:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev
@@ -33,11 +33,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $installer = Start-Process dist\Kalk-Windows-x64-Setup.exe -ArgumentList '/VERYSILENT','/NORESTART' -Wait -PassThru
           if ($installer.ExitCode) { exit $installer.ExitCode }
+          $env:KALK_STARTUP_LOG = Join-Path $env:RUNNER_TEMP "startup.log"
           $app = Start-Process "$env:LOCALAPPDATA\Programs\Kalk\kalk.exe" -PassThru
           Start-Sleep 5
-          if ($app.HasExited) { throw "Kalk exited during startup" }
+          if ($app.HasExited) {
+            if (Test-Path $env:KALK_STARTUP_LOG) { Get-Content $env:KALK_STARTUP_LOG }
+            throw "Kalk exited during startup with code $($app.ExitCode)"
+          }
           $app.Kill()
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kalk-${{ matrix.os }}
           path: dist/*

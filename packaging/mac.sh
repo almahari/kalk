@@ -3,7 +3,9 @@ set -euo pipefail
 mkdir -p dist image/Kalk.app/Contents/MacOS
 app=image/Kalk.app
 lipo -create target/{aarch64,x86_64}-apple-darwin/release/kalk -output "$app/Contents/MacOS/Kalk"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/Kalk"
+for arch in arm64 x86_64; do
+  lipo -archs "$app/Contents/MacOS/Kalk" | grep -w "$arch"
+done
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
