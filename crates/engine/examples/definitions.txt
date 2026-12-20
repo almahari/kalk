@@ -1,0 +1,4 @@
+# Copy these lines into Kalk's definitions.
+unit box = 12 kg
+fn double(x) = x * 2
+fn invoice(hours, rate) = hours * rate + 10%
