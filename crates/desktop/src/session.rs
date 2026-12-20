@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const EXAMPLES: &str = "Project budget\nhours = 24\nrate = 85\nsubtotal = hours * rate\n20% of subtotal\n\nConversions\n10 km in mi\n100 USD to EUR\n\nSchedule\ntoday + 3 days\ntime in Tokyo";
+pub const EXAMPLES: &str = "Project budget\nhours = 24\nrate = 85\nsubtotal = hours * rate\n20% of subtotal\n\nConversions\n10 km in mi\n100 USD to EUR\n\nSchedule\ntoday + 3 days\ntime in Tokyo\n\n#table1\nwidth,height\n12,34\n56,25\n#endtable\narea = table1[1].width * table1[1].height";
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Note {

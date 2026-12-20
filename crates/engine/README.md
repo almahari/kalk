@@ -98,3 +98,26 @@ unknown names, bad argument counts, duplicate functions and recursion.
 Numeric evaluation uses finite double-precision values. To bound work, each
 math expression allows 512 tokens and 48 nesting levels. Each line has a
 budget of 20,000 math instructions and 32 nested formula calls.
+
+## Inline CSV tables
+
+```text
+#table1
+width,height
+12,34
+56,25
+#endtable
+
+area = table1[1].width * table1[1].height
+i = 2
+second = table1[i].width * table1[i].height
+```
+
+The first data row is row 1, so the areas are 408 and 1400. Place the table
+before calculations that use it. Names are case-insensitive and must start
+with a letter or underscore, followed by letters, digits or underscores.
+Use distinct column names and the same number of fields in every row.
+Quote fields containing commas. Text fields are allowed, but calculations
+can only read finite numbers. Use a positive integer or a numeric variable
+as the index. A later block with the same name replaces the previous one.
+Use a space after the hash for ordinary headings.

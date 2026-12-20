@@ -1,5 +1,5 @@
 use super::*;
-use egui::text::{LayoutJob, TextFormat};
+use egui::text::LayoutJob;
 
 struct Palette {
     paper: Color32,
@@ -314,17 +314,13 @@ impl Kalk {
                         .layout(Layout::top_down(Align::Min)),
                 );
                 let mut layouter = |ui: &Ui, buf: &dyn TextBuffer, width: f32| {
-                    let mut job = LayoutJob::default();
-                    job.wrap.max_width = width;
-                    job.append(
+                    let job = highlight::layout(
                         buf.as_str(),
-                        0.,
-                        TextFormat {
-                            font_id: font.clone(),
-                            color: p.ink,
-                            line_height: Some(size * 1.96),
-                            ..Default::default()
-                        },
+                        &self.answers,
+                        &font,
+                        p.ink,
+                        self.state.dark,
+                        width,
                     );
                     ui.fonts_mut(|f| f.layout_job(job))
                 };
@@ -353,6 +349,7 @@ impl Kalk {
                     .evaluated
                     .is_none_or(|t| t.elapsed() >= Duration::from_millis(950))
                 {
+                    ui.ctx().request_repaint();
                     self.answers = self.engine.evaluate(&self.state.current().text);
                     self.evaluated = Some(Instant::now());
                 }

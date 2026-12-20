@@ -1,6 +1,8 @@
 //! Line-oriented calculation engine. Each evaluation starts a fresh notebook.
 mod math;
 mod parser;
+mod table;
+pub use table::table_blocks;
 
 use kalk_units::Units;
 use math::{Formulas, Value};
@@ -60,9 +62,37 @@ impl Engine {
     /// Includes a result for the empty line after a trailing newline.
     pub fn evaluate(&mut self, text: &str) -> Vec<Result<String>> {
         let mut book = Notebook::default();
-        text.split('\n')
-            .map(|line| book.line(self, uncomment(line)))
-            .collect()
+        let lines: Vec<_> = text.split('\n').collect();
+        let mut answers = Vec::with_capacity(lines.len());
+        let mut blocks = table_blocks(text).into_iter().peekable();
+        while answers.len() < lines.len() {
+            let i = answers.len();
+            if let Some(&(start, end)) = blocks.peek()
+                && i == start
+            {
+                blocks.next();
+                let name = lines[i].trim()[1..].to_lowercase();
+                book.tables.remove(&name);
+                let parsed = table::Table::parse(&lines[i + 1..end].join("\n"));
+                answers.push(parsed.map(|table| {
+                    book.tables.insert(name, table);
+                    String::new()
+                }));
+                answers.resize_with(end + 1, || Ok(String::new()));
+                continue;
+            }
+            let line = uncomment(lines[i]);
+            let answer = if lines[i].trim().eq_ignore_ascii_case("#endtable") {
+                Err("Missing #name before #endtable".into())
+            } else if line.contains('[') && !line.starts_with(';') && line.len() <= 16384 {
+                book.expand_cells(line)
+                    .and_then(|expanded| book.line(self, &expanded))
+            } else {
+                book.line(self, line)
+            };
+            answers.push(answer);
+        }
+        answers
     }
 }
 
@@ -102,6 +132,7 @@ fn format_number(n: f64) -> String {
 
 #[derive(Default)]
 struct Notebook {
+    tables: HashMap<String, table::Table>,
     variables: HashMap<String, Answer>,
     previous: Option<Answer>,
     count: usize,

@@ -1,5 +1,5 @@
 name: Desktop
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -15,11 +15,30 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev
       - run: cargo test --locked --workspace
-      - run: cargo build --release --locked -p kalk
+      - if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --locked --release -p kalk --target aarch64-apple-darwin --target x86_64-apple-darwin
+          bash packaging/mac.sh
+      - if: runner.os != 'macOS'
+        run: cargo build --release --locked -p kalk
+      - if: runner.os == 'Linux'
+        run: |
+          bash packaging/linux.sh
+          sudo apt-get install -y ./dist/*.deb xvfb
+          xvfb-run -a bash -ec 'kalk & pid=$!; sleep 5; kill -0 $pid; kill $pid'
+      - if: runner.os == 'Windows'
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\kalk.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $installer = Start-Process dist\Kalk-Windows-x64-Setup.exe -ArgumentList '/VERYSILENT','/NORESTART' -Wait -PassThru
+          if ($installer.ExitCode) { exit $installer.ExitCode }
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\Kalk\kalk.exe" -PassThru
+          Start-Sleep 5
+          if ($app.HasExited) { throw "Kalk exited during startup" }
+          $app.Kill()
       - uses: actions/upload-artifact@v4
         with:
           name: kalk-${{ matrix.os }}
-          path: |
-            target/release/kalk
-            target/release/kalk.exe
+          path: dist/*
           if-no-files-found: error
